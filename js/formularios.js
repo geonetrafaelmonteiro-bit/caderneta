@@ -1,4 +1,4 @@
-/* Caderneta — formulários (abertos no <dialog>) */
+/* Monteiro Finanças — formulários (abertos no <dialog>) */
 'use strict';
 
 const folha = document.getElementById('folha');

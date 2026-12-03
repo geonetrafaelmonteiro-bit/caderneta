@@ -14,4 +14,4 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': `${tipo}; charset=utf-8`, 'Cache-Control': 'no-cache' });
     res.end(dados);
   });
-}).listen(porta, '127.0.0.1', () => console.log(`Caderneta em http://localhost:${porta}`));
+}).listen(porta, '127.0.0.1', () => console.log(`Monteiro Finanças em http://localhost:${porta}`));

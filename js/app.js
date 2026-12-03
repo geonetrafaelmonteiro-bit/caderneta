@@ -1,4 +1,4 @@
-/* Caderneta — navegação, eventos e inicialização */
+/* Monteiro Finanças — navegação, eventos e inicialização */
 'use strict';
 
 const app = document.getElementById('app');
@@ -18,7 +18,7 @@ function menu() {
   const novo = `<button class="novo" ${acao('novo')} aria-label="Novo lançamento"><span class="bola">${icone('mais')}</span><span>Novo<span class="so-largo">&nbsp;lançamento</span></span></button>`;
   const largo = SECOES.map(([id, nome, ic]) => b(id, nome, ic, ['inicio', 'lancamentos', 'planejamento'].includes(id) ? '' : 'so-largo'));
   // celular: Início · Lançamentos · [+] · Planejamento · Mais
-  return `<nav class="menu" aria-label="Principal"><span class="marca">Caderneta</span>${largo[0]}${largo[1]}${novo}${largo.slice(2).join('')}${b('mais', 'Mais', 'pontos', 'so-estreito')}</nav>`;
+  return `<nav class="menu" aria-label="Principal"><span class="marca">Monteiro Finanças</span>${largo[0]}${largo[1]}${novo}${largo.slice(2).join('')}${b('mais', 'Mais', 'pontos', 'so-estreito')}</nav>`;
 }
 
 function desenhar() {
@@ -64,9 +64,9 @@ const ACOES = {
     perguntar('Excluir selecionados', `Excluir ${ids.length} lançamento(s)?`, [['sim', 'Excluir', 'perigo']], () => comDesfazer(`${ids.length} lançamento(s) excluído(s)`, () => { ids.forEach(id => D.excluir(db, id)); ui.selecao = null; }));
   },
   importar: () => formImportar(),
-  exportar: () => baixar(`caderneta-${ui.mes}.csv`, A.exportarCSV(db, filtrados()), 'text/csv;charset=utf-8'),
-  'exportar-tudo': () => baixar('caderneta-lancamentos.csv', A.exportarCSV(db, db.lancs), 'text/csv;charset=utf-8'),
-  backup: () => baixar(`caderneta-backup-${D.hoje()}.json`, JSON.stringify(db), 'application/json'),
+  exportar: () => baixar(`monteiro-financas-${ui.mes}.csv`, A.exportarCSV(db, filtrados()), 'text/csv;charset=utf-8'),
+  'exportar-tudo': () => baixar('monteiro-financas-lancamentos.csv', A.exportarCSV(db, db.lancs), 'text/csv;charset=utf-8'),
+  backup: () => baixar(`monteiro-financas-backup-${D.hoje()}.json`, JSON.stringify(db), 'application/json'),
   restaurar: () => formRestaurar(),
   exemplo: () => {
     const carregarExemplo = () => comDesfazer('Dados de exemplo carregados', () => { const aj = db.ajustes; db = D.exemplo(); db.ajustes = aj; ui.cartao = ''; ui.faturaMes = ''; });

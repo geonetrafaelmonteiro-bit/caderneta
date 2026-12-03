@@ -1,4 +1,4 @@
-/* Caderneta — importação (CSV, OFX) e exportação (CSV). Sem DOM. */
+/* Monteiro Finanças — importação (CSV, OFX) e exportação (CSV). Sem DOM. */
 (function (root) {
 'use strict';
 const D = typeof module !== 'undefined' ? require('./dados.js') : root.Dados;

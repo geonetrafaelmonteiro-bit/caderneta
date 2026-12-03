@@ -1,4 +1,4 @@
-/* Caderneta — regras de negócio (sem DOM). Valores sempre em centavos inteiros. */
+/* Monteiro Finanças — regras de negócio (sem DOM). Valores sempre em centavos inteiros. */
 (function (root) {
 'use strict';
 
@@ -414,7 +414,7 @@ function renomearTag(db, de, para) {
 
 /* ---------- restauração de backup (entrada não confiável) ---------- */
 function validar(obj) {
-  const erro = () => { throw new Error('Arquivo não é um backup válido da Caderneta.'); };
+  const erro = () => { throw new Error('Arquivo não é um backup válido do Monteiro Finanças.'); };
   if (!obj || obj.v !== 2) erro();
   for (const k of ['contas', 'cartoes', 'categorias', 'lancs', 'series', 'metas']) if (!Array.isArray(obj[k])) erro();
   const idOk = s => typeof s === 'string' && /^[\w-]{1,40}$/.test(s);

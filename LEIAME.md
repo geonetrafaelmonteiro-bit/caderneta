@@ -1,4 +1,4 @@
-# Caderneta 2 — controle financeiro pessoal
+# Monteiro Finanças — controle financeiro pessoal
 
 App web instalável (PWA), sem dependências e sem etapa de build, inspirado nos recursos de apps como o Mobills. O app antigo, na pasta acima, não foi alterado.
 

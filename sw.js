@@ -1,6 +1,6 @@
-/* Caderneta — funciona offline após a primeira visita */
+/* Monteiro Finanças — funciona offline após a primeira visita */
 const PREFIXO = 'caderneta2-';
-const CACHE = PREFIXO + 'v1';
+const CACHE = PREFIXO + 'v2';
 const ARQUIVOS = [
   './', 'index.html', 'estilo.css', 'fonts.css', 'manifest.webmanifest',
   'js/dados.js', 'js/arquivos.js', 'js/ui.js', 'js/telas.js', 'js/formularios.js', 'js/app.js',

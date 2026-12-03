@@ -1,4 +1,4 @@
-/* Caderneta — utilidades de interface, estado e persistência */
+/* Monteiro Finanças — utilidades de interface, estado e persistência */
 'use strict';
 const D = window.Dados, A = window.Arquivos;
 const CHAVE = 'caderneta.v2';

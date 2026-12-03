@@ -1,4 +1,4 @@
-/* Caderneta — telas */
+/* Monteiro Finanças — telas */
 'use strict';
 
 const acao = (nome, ...args) => `data-acao="${nome}"${args.map((a, i) => ` data-${'abc'[i]}="${esc(a)}"`).join('')}`;
