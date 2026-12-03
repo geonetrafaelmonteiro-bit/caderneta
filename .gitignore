@@ -1,0 +1,4 @@
+.claude/
+*.csv
+*.ofx
+caderneta-backup-*.json
