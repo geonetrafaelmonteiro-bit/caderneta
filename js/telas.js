@@ -305,5 +305,5 @@ const SECOES = [
   ['relatorios', 'Relatórios', 'grafico', telaRelatorios], ['categorias', 'Categorias e tags', 'etiqueta', telaCategorias], ['ajustes', 'Ajustes', 'engrenagem', telaAjustes]
 ];
 function telaMais() {
-  return `${topo('Mais')}<section class="bloco">${SECOES.slice(2).filter(s => s[0] !== 'planejamento').map(([id, nome, ic]) => `<div class="item">${icone(ic)}<button class="meio" ${acao('ir', id)}><span>${esc(nome)}</span></button>${icone('dir')}</div>`).join('')}</section>`;
+  return `${topo('Mais')}<section class="bloco">${SECOES.slice(2).filter(s => s[0] !== 'planejamento').map(([id, nome, ic]) => `<div class="item">${icone(ic)}<button class="meio" ${acao('ir', id)}><span>${esc(nome)}</span></button>${icone('dir')}</div>`).join('')}</section>${Conta.ligada ? `<section class="bloco" style="margin-top:14px"><div class="item">${icone('sair')}<button class="meio" ${acao('sair')}><span class="des">Sair da conta</span><small>${esc(Conta.email)}</small></button></div></section>` : ''}`;
 }

@@ -34,6 +34,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
   .menu button[aria-current]{background:var(--destaque-fraco)}
   .menu .so-largo{display:flex}
   .menu .so-estreito{display:none}
+  .menu .sair{margin-top:auto}
   .menu .marca{display:block;font:600 20px/1.2 var(--titulo);padding:0 4px 16px}
   .menu .novo{order:-1;background:var(--destaque);color:var(--sobre-destaque);margin-bottom:10px;justify-content:center;font-weight:600}
   .menu .marca{order:-2}

@@ -76,6 +76,7 @@ Os nomes dos menus do console podem mudar. **Sem as regras acima os dados não f
 - "Esqueci minha senha" e "Trocar senha" enviam um link por e-mail (pode cair no spam).
 - Os dados de cada conta são gravados compactados em um único documento (limite de 1 MiB, suficiente para muitos milhares de lançamentos).
 - O app abre sem internet com a cópia do aparelho e envia as alterações depois. Se dois aparelhos mudarem os dados antes de sincronizar, o app pergunta qual versão manter; não há junção automática.
+- **Sair** fica no menu lateral (computador) ou em **Mais** (celular); depois é preciso entrar de novo com e-mail e senha.
 - Ao sair da conta, a cópia dos dados e a chave de IA são apagadas daquele aparelho.
 
 ## Onde ficam os dados

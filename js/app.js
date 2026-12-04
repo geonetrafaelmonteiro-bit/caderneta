@@ -22,8 +22,9 @@ function menu() {
   };
   const novo = `<button class="novo" ${acao('novo')} aria-label="Novo lançamento"><span class="bola">${icone('mais')}</span><span>Novo<span class="so-largo">&nbsp;lançamento</span></span></button>`;
   const largo = SECOES.map(([id, nome, ic]) => b(id, nome, ic, ['inicio', 'lancamentos', 'planejamento'].includes(id) ? '' : 'so-largo'));
+  const sair = Conta.ligada ? `<button class="so-largo sair" ${acao('sair')}>${icone('sair')}<span>Sair</span></button>` : '';
   // celular: Início · Lançamentos · [+] · Planejamento · Mais
-  return `<nav class="menu" aria-label="Principal"><span class="marca">Monteiro Finanças</span>${largo[0]}${largo[1]}${novo}${largo.slice(2).join('')}${b('mais', 'Mais', 'pontos', 'so-estreito')}</nav>`;
+  return `<nav class="menu" aria-label="Principal"><span class="marca">Monteiro Finanças</span>${largo[0]}${largo[1]}${novo}${largo.slice(2).join('')}${b('mais', 'Mais', 'pontos', 'so-estreito')}${sair}</nav>`;
 }
 
 function desenhar() {
@@ -91,7 +92,7 @@ const ACOES = {
   },
   sincronizar: () => Conta.sincronizarAgora(),
   'trocar-senha': () => Conta.trocarSenha(),
-  sair: () => perguntar('Sair da conta', 'Os dados continuam salvos na nuvem. Neste aparelho eles são apagados, junto com a chave de IA, se houver.', [['sim', 'Sair', 'forte']], () => Conta.sair()),
+  sair: () => perguntar('Sair da conta', 'Os dados continuam salvos na nuvem. Neste aparelho eles são apagados, junto com a chave de IA, se houver. Para voltar, entre de novo com e-mail e senha.', [['sim', 'Sair', 'forte']], () => Conta.sair()),
   apagar: () => perguntar('Apagar tudo', `Todas as contas, cartões, lançamentos, limites e objetivos serão apagados${Conta.ligada ? ', também da sua conta na nuvem' : ''}.`, [['sim', 'Apagar tudo', 'perigo']], () => comDesfazer('Dados apagados', () => { db = D.novoBanco(); ui.cartao = ''; ui.faturaMes = ''; })),
   'nova-conta': () => formConta(),
   'editar-conta': id => formConta(id),

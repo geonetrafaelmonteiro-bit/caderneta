@@ -23,6 +23,7 @@ const TRACOS = {
   certo: '<path d="m5 12 5 5 9-10"/>',
   troca: '<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
   xis: '<path d="M6 6l12 12M18 6 6 18"/>',
+  sair: '<path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/>',
   talher: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M18 3c-3 1-4 4-4 9h4v9"/>',
   carrinho: '<path d="M3 4h2l2 12h11l2-8H6"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/>',
   carro: '<path d="M5 17H3v-5l2-5h14l2 5v5h-2M7 17h10M3 12h18"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/>',
