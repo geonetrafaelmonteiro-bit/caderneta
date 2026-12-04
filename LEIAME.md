@@ -16,7 +16,7 @@ Envie o conteúdo desta pasta a uma hospedagem estática com HTTPS (Netlify, Clo
 
 ## O que tem
 
-- Visão geral: saldo, saldo previsto, receitas e despesas do mês, contas a pagar, cartões e planejamento.
+- Visão geral: saldo, saldo previsto, receitas e despesas do mês, contas a pagar, cartões e planejamento. Tudo segue o mês escolhido: meses passados mostram o que foi realizado; meses futuros, o previsto.
 - Lançamentos: despesa, receita, cartão e transferência; pago/pendente; fixos (semanal, mensal, anual) e parcelados; tags, observação, ignorar; duplicar; busca, filtros, calendário e edição em lote.
 - Contas: várias contas, arquivar, ajuste de saldo.
 - Cartões: limite, fechamento e vencimento, faturas, pagamento total ou parcial, reabertura, estorno, antecipação de parcelas.

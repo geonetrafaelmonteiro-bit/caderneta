@@ -70,22 +70,29 @@ function itemOrcamento(i, editavel) {
 /* ---------- Visão geral ---------- */
 function telaInicio() {
   const r = D.resumoMes(db, ui.mes), hj = D.hoje();
+  const atual = D.mesDe(hj), passado = ui.mes < atual, agora = ui.mes === atual;
   const contas = db.contas.filter(c => !c.arquivada);
   const cartoes = db.cartoes.filter(c => !c.arquivado);
-  const pend = D.pendencias(db, hj, 15);
+  // no mês atual, o que vence nos próximos dias; nos outros, o que está em aberto daquele mês
+  const pend = agora ? D.pendencias(db, hj, 15)
+    : D.pendencias(db, hj, D.diasEntre(hj, D.dataNoMes(ui.mes, 31))).filter(p => D.mesDe(p.data) === ui.mes);
+  const mesNome = nomeMes(ui.mes).toLowerCase();
+  const saldos = agora
+    ? numero('Saldo atual', din(D.saldoTotal(db))) + numero('Previsto no fim do mês', din(D.saldoPrevisto(db, ui.mes)))
+    : numero(passado ? 'Saldo no fim do mês' : 'Previsto no fim do mês', din(D.saldoTotalNoFim(db, ui.mes))) + numero('Resultado do mês', din(r.sobra), r.sobra < 0 ? 'des' : 'rec');
   const orc = D.orcamento(db, ui.mes);
   const grupos = dadosGrupo(ui.mes, 'despesa', 'categoria');
   const alertas = orc.itens.filter(i => i.status !== 'ok');
   const novo = !db.lancs.length;
   return `${topo('Visão geral', seletorMes() + olho())}
 ${novo ? `<section class="bloco" style="margin-bottom:14px"><h2>Comece por aqui</h2><p>Cadastre suas contas e cartões, depois lance receitas e despesas no botão +. Se preferir conhecer o app antes, carregue dados de exemplo.</p><div class="acoes"><button class="bt forte" ${acao('nova-conta')}>Nova conta</button><button class="bt" ${acao('novo-cartao')}>Novo cartão</button><button class="bt" ${acao('exemplo')}>Ver com dados de exemplo</button></div></section>` : ''}
-<div class="numeros">${numero('Saldo atual', din(D.saldoTotal(db)))}${numero('Previsto no fim do mês', din(D.saldoPrevisto(db, ui.mes)))}${numero('Receitas do mês', din(r.receitas), 'rec')}${numero('Despesas do mês', din(r.despesas), 'des')}</div>
+<div class="numeros">${saldos}${numero('Receitas do mês', din(r.receitas), 'rec')}${numero('Despesas do mês', din(r.despesas), 'des')}</div>
 <div class="grade duas"><div class="coluna">
-${bloco('Contas a pagar e receber', pend.length ? pend.slice(0, 6).map(linhaPendencia).join('') : vazio('Nada pendente nos próximos 15 dias.'))}
+${bloco(agora ? 'Contas a pagar e receber' : `Em aberto em ${mesNome}`, pend.length ? pend.slice(0, 6).map(linhaPendencia).join('') + (pend.length > 6 ? `<p class="pequeno sua">e mais ${pend.length - 6}…</p>` : '') : vazio(agora ? 'Nada pendente nos próximos 15 dias.' : `Nada em aberto em ${mesNome}.`))}
 ${bloco('Despesas por categoria', rosca(grupos.slice(0, 8), grupos.slice(0, 8).reduce((a, g) => a + g.total, 0)), `<button class="link" ${acao('ir', 'relatorios')}>Relatórios</button>`)}
 </div><div class="coluna">
-${bloco('Contas', contas.map(c => `<div class="item">${bolinha('banco', c.cor)}<button class="meio" ${acao('ver-conta', c.id)}><span>${esc(c.nome)}</span></button><span class="valor">${esc(din(D.saldo(db, c.id)))}</span></div>`).join('') || vazio('Nenhuma conta.'), `<button class="link" ${acao('ir', 'contas')}>Gerenciar</button>`)}
-${bloco('Cartões de crédito', cartoes.map(c => { const f = D.fatura(db, c.id, D.faturaPadrao(db, c.id)); return `<div class="item">${bolinha('cartao', c.cor)}<button class="meio" ${acao('ver-cartao', c.id)}><span>${esc(c.nome)}</span><small>Fatura ${esc(f.status === 'vazia' ? 'sem compras' : f.status)} · vence ${esc(diaCurto(f.vence))}</small></button><span class="valor">${esc(din(f.resta))}</span></div>`; }).join('') || vazio('Nenhum cartão cadastrado.'), `<button class="link" ${acao('ir', 'cartoes')}>Gerenciar</button>`)}
+${bloco(agora ? 'Contas' : passado ? `Contas no fim de ${mesNome}` : `Contas: previsto em ${mesNome}`, contas.map(c => `<div class="item">${bolinha('banco', c.cor)}<button class="meio" ${acao('ver-conta', c.id)}><span>${esc(c.nome)}</span></button><span class="valor">${esc(din(agora ? D.saldo(db, c.id) : D.saldoNoFim(db, c.id, ui.mes)))}</span></div>`).join('') || vazio('Nenhuma conta.'), `<button class="link" ${acao('ir', 'contas')}>Gerenciar</button>`)}
+${bloco(`Faturas de ${mesNome}`, cartoes.map(c => { const f = D.fatura(db, c.id, ui.mes); return `<div class="item">${bolinha('cartao', c.cor)}<button class="meio" ${acao('ver-cartao', c.id, ui.mes)}><span>${esc(c.nome)}</span><small>${esc(f.status === 'vazia' ? 'Sem compras' : `Fatura ${f.status}`)} · vence ${esc(diaCurto(f.vence))}</small></button><span class="valor">${esc(din(f.total))}</span></div>`; }).join('') || vazio('Nenhum cartão cadastrado.'), `<button class="link" ${acao('ir', 'cartoes')}>Gerenciar</button>`)}
 ${bloco('Planejamento do mês', orc.itens.length ? `${barra(orc.gasto / orc.limite, orc.gasto > orc.limite ? 'des' : '')}<p class="pequeno sua" style="margin:0 0 6px">${esc(din(orc.gasto))} gastos de ${esc(din(orc.limite))} planejados</p>${alertas.length ? alertas.slice(0, 3).map(i => itemOrcamento(i)).join('') : '<p class="pequeno" style="margin:0">Todas as categorias dentro do limite.</p>'}` : vazio('Defina limites por categoria para acompanhar aqui.'), `<button class="link" ${acao('ir', 'planejamento')}>Abrir</button>`)}
 </div></div>`;
 }

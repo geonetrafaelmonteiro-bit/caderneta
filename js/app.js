@@ -91,7 +91,7 @@ const ACOES = {
   transferir: () => formLanc({ tipo: 'transferencia' }),
   'novo-cartao': () => formCartao(),
   'editar-cartao': id => formCartao(id),
-  'ver-cartao': id => { ui.cartao = id; ui.faturaMes = ''; ir('cartoes'); },
+  'ver-cartao': (id, ym) => { ui.cartao = id; ui.faturaMes = ym || ''; ir('cartoes'); },
   cartao: id => { ui.cartao = id; ui.faturaMes = ''; desenhar(); },
   'fatura-mes': m => mudar(() => { ui.faturaMes = m; D.gerarFixas(db, m); }),
   'pagar-fatura': (id, ym) => formPagarFatura(id, ym),

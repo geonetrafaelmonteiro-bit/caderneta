@@ -156,3 +156,20 @@ test('backup: aceita o próprio formato e recusa lixo', () => {
   ruim.contas[0].id = '"><img>';
   assert.throws(() => D.validar(ruim));
 });
+
+test('saldo no fim do mês: realizado no passado, previsto no futuro', () => {
+  const db = D.novoBanco();
+  db.contas[0].inicial = 1000;
+  db.cartoes.push({ id: 'k1', nome: 'Cartão', limite: 1, fecha: 1, vence: 10, conta: 'carteira', cor: '#000000', arquivado: false });
+  const lanca = (data, tipo, valor, pago) => D.lancar(db, { tipo, valor, data, desc: 'x', conta: 'carteira', categoria: 'outros-d', pago }, '2026-12-03');
+  lanca('2026-10-05', 'receita', 500, true);
+  lanca('2026-11-05', 'despesa', 200, true);
+  lanca('2027-01-05', 'despesa', 100, false);
+  D.lancar(db, { tipo: 'cartao', cartao: 'k1', fatura: '2027-01', valor: 50, data: '2026-12-20', desc: 'y', categoria: 'outros-d' });
+  assert.equal(D.saldoNoFim(db, 'carteira', '2026-10', '2026-12-03'), 1500);
+  assert.equal(D.saldoNoFim(db, 'carteira', '2026-11', '2026-12-03'), 1300);
+  assert.equal(D.saldoNoFim(db, 'carteira', '2026-12', '2026-12-03'), 1300);
+  assert.equal(D.saldoNoFim(db, 'carteira', '2027-01', '2026-12-03'), 1150);
+  assert.equal(D.saldoTotalNoFim(db, '2026-10', '2026-12-03'), 1500);
+  assert.equal(D.saldoTotalNoFim(db, '2027-01', '2026-12-03'), 1150);
+});

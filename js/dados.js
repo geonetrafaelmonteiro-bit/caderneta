@@ -279,6 +279,28 @@ function saldoPrevisto(db, ym, ref = hoje()) {
   return v;
 }
 
+/* Saldo de uma conta no fim do mês: realizado em meses passados; previsto no atual e nos futuros. */
+function saldoNoFim(db, contaId, ym, ref = hoje()) {
+  const fim = dataNoMes(ym, 31);
+  const passado = ym < mesDe(ref);
+  let v = acha(db.contas, contaId).inicial;
+  for (const l of db.lancs) {
+    const conta = l.pago ? !passado || l.data <= fim : !passado && l.tipo !== 'cartao' && l.data <= fim;
+    if (conta) v += efeito(l, contaId);
+  }
+  if (!passado) {
+    for (const cartao of db.cartoes) {
+      if (cartao.arquivado || cartao.conta !== contaId) continue;
+      for (const m of mesesComFatura(db, cartao.id)) {
+        const f = fatura(db, cartao.id, m, ref);
+        if (f.vence <= fim) v -= f.resta;
+      }
+    }
+  }
+  return v;
+}
+const saldoTotalNoFim = (db, ym, ref = hoje()) => (ym < mesDe(ref) ? contasSomadas(db).reduce((a, c) => a + saldoNoFim(db, c.id, ym, ref), 0) : saldoPrevisto(db, ym, ref));
+
 /* Ajuste de saldo: cria um lançamento com a diferença. */
 function ajustarSaldo(db, contaId, novo, data = hoje()) {
   const dif = novo - saldo(db, contaId);
@@ -489,7 +511,7 @@ const api = {
   novoBanco, novoId, acha, validar, exemplo,
   faturaDe, fechamentoDaFatura, vencimentoDaFatura, fatura, faturaPadrao, mesesComFatura, limiteUsado, pagarFatura, reabrirFatura, anteciparParcelas,
   lancar, editar, excluir, gerarFixas,
-  saldo, saldoTotal, saldoPrevisto, ajustarSaldo,
+  saldo, saldoTotal, saldoPrevisto, saldoNoFim, saldoTotalNoFim, ajustarSaldo,
   competencia, lancsDoMes, resumoMes, agrupar, catRaiz, sinalCartao,
   orcamento, copiarOrcamento, resumoMeta, pendencias,
   excluirConta, excluirCartao, excluirCategoria, todasTags, renomearTag
