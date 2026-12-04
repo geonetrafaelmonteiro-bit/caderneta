@@ -46,7 +46,7 @@ test('sessão vencida é marcada para entrar de novo', async () => {
 test('lê e grava o documento do próprio usuário, com controle de versão', async () => {
   const dados = await Nuvem.compactar('{"a":1}');
   const { c, pedidos } = cliente(
-    resposta(404, { error: { status: 'NOT_FOUND', message: 'Document not found' } }),
+    resposta(404, { error: { status: 'NOT_FOUND', message: 'Document "projects/projeto-teste/databases/(default)/documents/usuarios/u1" not found.' } }),
     resposta(200, { updateTime: 'v1' }),
     resposta(200, { updateTime: 'v1', fields: { dados: { stringValue: dados } } }),
     resposta(400, { error: { status: 'FAILED_PRECONDITION' } }),

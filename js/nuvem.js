@@ -70,9 +70,10 @@ function criar({ apiKey, projectId }, buscar) {
   const sessao = j => ({ uid: j.localId, email: j.email, refreshToken: j.refreshToken, idToken: j.idToken, expira: Date.now() + Number(j.expiresIn) * 1000 });
 
   const docUrl = uid => `${BANCO}${encodeURIComponent(projectId)}/databases/(default)/documents/usuarios/${encodeURIComponent(uid)}`;
+  // o caminho de um documento inexistente também contém "databases/(default)": só a frase inteira indica banco ausente
+  const semBanco = (r, json) => r.status === 404 && /database \S+ does not exist/i.test(json?.error?.message || '');
   function erroBanco(r, json) {
-    const msg = json?.error?.message || '';
-    if (r.status === 404 && /database/i.test(msg)) return falha('SEM_BANCO', 404);
+    if (semBanco(r, json)) return falha('SEM_BANCO', 404);
     return falha(json?.error?.status || '', r.status);
   }
 
@@ -95,7 +96,7 @@ function criar({ apiKey, projectId }, buscar) {
     /* → null (conta ainda sem dados) ou { texto, versao } */
     async baixar(uid, idToken) {
       const { r, json } = await chamar(docUrl(uid), { headers: { authorization: `Bearer ${idToken}` }, cache: 'no-store' });
-      if (r.status === 404 && !/database/i.test(json?.error?.message || '')) return null;
+      if (r.status === 404 && !semBanco(r, json)) return null;
       if (!r.ok) throw erroBanco(r, json);
       return { texto: await descompactar(json.fields.dados.stringValue), versao: json.updateTime };
     },

@@ -1,6 +1,6 @@
 /* Monteiro Finanças — funciona offline após a primeira visita */
 const PREFIXO = 'caderneta2-';
-const CACHE = PREFIXO + 'v8';
+const CACHE = PREFIXO + 'v9';
 const ARQUIVOS = [
   './', 'index.html', 'estilo.css', 'fonts.css', 'manifest.webmanifest',
   'js/config.js', 'js/nuvem.js', 'js/conta.js', 'js/dados.js', 'js/arquivos.js', 'js/exportar.js', 'js/planilha.js', 'js/foto.js', 'js/fatura.js', 'js/ui.js', 'js/telas.js', 'js/formularios.js', 'js/app.js',
