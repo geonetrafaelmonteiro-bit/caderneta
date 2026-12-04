@@ -4,6 +4,6 @@
    regras do Firestore. NUNCA coloque aqui senhas nem chaves de "conta de serviço". */
 'use strict';
 const NUVEM = {
-  apiKey: '',
-  projectId: ''
+  apiKey: 'AIzaSyBrCedAqML9SVUHn8JohKqAPp7tWlOEmxM',
+  projectId: 'monteiro-finan'
 };
