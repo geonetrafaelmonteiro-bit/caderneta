@@ -24,7 +24,8 @@ Envie o conteúdo desta pasta a uma hospedagem estática com HTTPS (Netlify, Clo
 - Objetivos: aportes, retiradas e valor mensal necessário.
 - Relatórios: por categoria, subcategoria, conta/cartão e tag; receitas x despesas; evolução do saldo.
 - Categorias e subcategorias, tags.
-- Importação CSV/OFX; exportação para Excel (.xlsx), PDF e CSV; backup e restauração.
+- Lançar despesa pela foto do comprovante (opcional, com IA; veja abaixo).
+- Importação de planilha Excel (.xlsx), CSV e OFX, com prévia; exportação para Excel (.xlsx), PDF e CSV; backup e restauração.
 - Tema claro/escuro, ocultar valores, uso offline.
 
 ## O que não tem (exigiria um servidor)
@@ -32,7 +33,15 @@ Envie o conteúdo desta pasta a uma hospedagem estática com HTTPS (Netlify, Clo
 - Conexão automática com bancos (Open Finance).
 - Login e sincronização entre aparelhos.
 - Notificações com o app fechado (o aviso aparece ao abrir).
-- Leitura de SMS ou notificações bancárias, assistente no WhatsApp, anexos e várias moedas (os dois últimos são possíveis sem servidor, mas ficaram de fora).
+- Leitura de SMS ou notificações bancárias, assistente no WhatsApp, anexos (a foto é usada só para a leitura, não é guardada) e várias moedas (os dois últimos são possíveis sem servidor, mas ficaram de fora).
+
+## Importar planilha
+
+Uma linha de títulos com **Data** e **Valor** (ou colunas separadas **Entrada** e **Saída**); opcionais: **Descrição**, **Categoria** (nome igual ao do app) e **Tipo** (receita ou despesa). Se todos os valores forem positivos e não houver tipo, o app sugere que são despesas. Formato antigo `.xls` não é aceito.
+
+## Lançar por foto
+
+Usa a API do Claude (Anthropic), paga e separada da assinatura do Claude.ai. Cada pessoa cola a própria chave em **Ajustes**; ela fica no `localStorage` (chave `monteiro.ia`), fora dos backups, e **nunca deve ser colocada no código ou no repositório**. A cada leitura são enviados a foto reduzida e os nomes das categorias de despesa. O lançamento só é salvo depois que o usuário confere. Quem tiver acesso ao aparelho ou publicar outra página no mesmo endereço (`usuario.github.io`) consegue ler a chave, por isso defina um limite de gasto na conta.
 
 ## Onde ficam os dados
 

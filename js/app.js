@@ -64,6 +64,8 @@ const ACOES = {
     perguntar('Excluir selecionados', `Excluir ${ids.length} lançamento(s)?`, [['sim', 'Excluir', 'perigo']], () => comDesfazer(`${ids.length} lançamento(s) excluído(s)`, () => { ids.forEach(id => D.excluir(db, id)); ui.selecao = null; }));
   },
   importar: () => formImportar(),
+  foto: () => formFoto(),
+  'chave-ia': () => formChaveIA(),
   exportar: () => {
     // exatamente o que está na lista: filtros, busca e dia do calendário
     const lista = filtrados().filter(l => !(ui.calendario && ui.dia) || l.data === ui.dia);

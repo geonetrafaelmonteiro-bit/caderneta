@@ -122,7 +122,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 /* filtros e formulários */
 .filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}
-input[type=text],input[type=search],input[type=date],input[type=month],input[type=number],select,textarea{width:100%;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);font-size:16px}
+input[type=text],input[type=password],input[type=search],input[type=date],input[type=month],input[type=number],select,textarea{width:100%;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);font-size:16px}
 textarea{min-height:70px;resize:vertical}
 input[type=color]{width:56px;height:40px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);padding:3px}
 .campo{display:block;margin-bottom:12px;min-width:0}
@@ -135,6 +135,8 @@ input[type=color]{width:56px;height:40px;border:1px solid var(--linha);border-ra
 .abas button{flex:1;min-height:36px;border:0;border-left:1px solid var(--linha);background:none;font-size:13px;padding:4px}
 .abas button:first-child{border-left:0}
 .abas button[aria-pressed="true"]{background:var(--destaque);color:var(--sobre-destaque);font-weight:600}
+.aviso-foto{font-size:13px;border:1px solid var(--destaque);border-radius:8px;padding:8px 10px;margin:0 0 12px}
+.campo input[type=file]{max-width:100%}
 .erro{color:var(--despesa);font-size:13px;min-height:20px;margin:0 0 6px}
 .lote{position:sticky;top:8px;z-index:3;background:var(--destaque-fraco);border-radius:10px;padding:8px 10px;margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .lote select{width:auto;flex:1;min-width:150px}

@@ -1,4 +1,4 @@
-/* Monteiro Finanças — importação (CSV, OFX) e exportação (CSV). Sem DOM. */
+/* Monteiro Finanças — importação (planilha, CSV, OFX) e exportação (CSV). Sem DOM. */
 (function (root) {
 'use strict';
 const D = typeof module !== 'undefined' ? require('./dados.js') : root.Dados;
@@ -24,7 +24,7 @@ function centavos(txt) {
 
 function dataDe(txt) {
   const s = String(txt ?? '').trim();
-  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/);
+  let m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2}|\d{4})$/);
   const monta = (y, mo, d) => { const r = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; return D.dataValida(r) ? r : null; };
   if (m) return monta(m[3].length === 2 ? '20' + m[3] : m[3], m[2], m[1]);
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -54,27 +54,76 @@ function linhasCSV(texto) {
 
 const semAcento = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-/* Retorna { itens: [{data, desc, valor (com sinal), categoria}], ignoradas } */
-function lerCSV(texto) {
-  const [cab, ...resto] = linhasCSV(texto);
-  if (!cab) throw new Error('Arquivo vazio.');
-  const nomes = cab.map(semAcento);
-  const col = (...op) => nomes.findIndex(n => op.some(o => n.startsWith(o)));
-  const iData = col('data', 'date'), iDesc = col('desc', 'historico', 'lancamento', 'title', 'memo'), iValor = col('valor', 'amount', 'quantia'), iCat = col('categoria', 'category'), iTipo = col('tipo');
-  if (iData < 0 || iValor < 0) throw new Error('O CSV precisa das colunas "data" e "valor" (e, de preferência, "descrição").');
-  const itens = [];
-  let ignoradas = 0;
-  for (const l of resto) {
-    const data = dataDe(l[iData]);
-    let valor = centavos(l[iValor]);
-    if (!data || !valor) { ignoradas++; continue; }
-    const tipo = iTipo >= 0 ? semAcento(l[iTipo] || '') : '';
-    if (tipo.startsWith('transfer') || tipo.startsWith('pagamento')) { ignoradas++; continue; }
-    if (tipo.startsWith('desp') || tipo === 'cartao') valor = -Math.abs(valor);
-    if (tipo.startsWith('rece')) valor = Math.abs(valor);
-    itens.push({ data, valor, desc: (iDesc >= 0 ? l[iDesc] || '' : '').trim() || 'Importado', categoria: iCat >= 0 ? (l[iCat] || '').trim() : '' });
+/* serial de data do Excel (1954–2119) → AAAA-MM-DD */
+function dataSerial(n, base1904) {
+  const s = Math.floor(n) + (base1904 ? 1462 : 0);
+  return s > 20000 && s < 80000 ? new Date(Date.UTC(1899, 11, 30) + s * 864e5).toISOString().slice(0, 10) : null;
+}
+
+/* procura a linha de títulos nas primeiras 20 linhas */
+function acharCabecalho(linhas) {
+  for (let i = 0; i < Math.min(linhas.length, 20); i++) {
+    const nomes = Array.from(linhas[i], x => semAcento(x ?? ''));
+    const col = (...op) => { for (const o of op) { const k = nomes.findIndex(n => n.startsWith(o)); if (k >= 0) return k; } return -1; };
+    const data = col('data', 'date', 'vencimento', 'dia');
+    const valor = col('valor', 'amount', 'quantia', 'preco', 'total');
+    // sem coluna "valor": planilhas com entradas e saídas separadas
+    const entrada = valor < 0 ? col('entrada', 'receita', 'credito') : -1;
+    const saida = valor < 0 ? col('saida', 'despesa', 'debito', 'gasto') : -1;
+    if (data < 0 || (valor < 0 && entrada < 0 && saida < 0)) continue;
+    const desc = col('desc', 'historico', 'lancamento', 'title', 'memo', 'item', 'estabelecimento', 'nome', ...(valor >= 0 ? ['despesa', 'gasto'] : []));
+    return { linha: i, data, valor, entrada, saida, desc, categoria: col('categoria', 'category'), tipo: col('tipo') };
   }
-  return { itens, ignoradas };
+  return null;
+}
+
+/* Linhas de CSV ou planilha (textos ou números) →
+   { itens: [{data, desc, valor (com sinal), categoria}], ignoradas, semSinal } */
+function lerLinhas(linhas, { base1904 = false } = {}) {
+  const c = acharCabecalho(linhas);
+  if (!c) throw new Error('A planilha precisa de uma linha de títulos com "data" e "valor" (e, de preferência, "descrição").');
+  const emCentavos = x => (typeof x === 'number' ? Math.round(x * 100) : centavos(x));
+  const textoDe = (l, i) => (i >= 0 ? String(l[i] ?? '').trim() : '');
+  const itens = [];
+  let ignoradas = 0, temTipo = false;
+  for (const l of linhas.slice(c.linha + 1)) {
+    const data = typeof l[c.data] === 'number' ? dataSerial(l[c.data], base1904) : dataDe(l[c.data]);
+    let valor;
+    if (c.valor >= 0) valor = emCentavos(l[c.valor]);
+    else {
+      const e = c.entrada >= 0 ? emCentavos(l[c.entrada]) : null, s = c.saida >= 0 ? emCentavos(l[c.saida]) : null;
+      valor = e ? Math.abs(e) : s ? -Math.abs(s) : null;
+    }
+    if (!data || !valor) { ignoradas++; continue; }
+    const tipo = semAcento(textoDe(l, c.tipo));
+    if (tipo.startsWith('transfer') || tipo.startsWith('pagamento')) { ignoradas++; continue; }
+    if (tipo.startsWith('desp') || tipo.startsWith('saida') || tipo === 'cartao') { valor = -Math.abs(valor); temTipo = true; }
+    if (tipo.startsWith('rece') || tipo.startsWith('entrada')) { valor = Math.abs(valor); temTipo = true; }
+    itens.push({ data, valor, desc: textoDe(l, c.desc).slice(0, 80) || 'Importado', categoria: textoDe(l, c.categoria) });
+  }
+  // lista só com valores positivos e nada dizendo o que é: costuma ser uma lista de gastos
+  const semSinal = c.valor >= 0 && !temTipo && itens.length > 0 && itens.every(i => i.valor > 0);
+  return { itens, ignoradas, semSinal };
+}
+
+function lerCSV(texto) {
+  const linhas = linhasCSV(texto);
+  if (!linhas.length) throw new Error('Arquivo vazio.');
+  return lerLinhas(linhas);
+}
+
+/* escolhe a primeira aba que tenha lançamentos */
+function lerAbas({ abas, base1904 }) {
+  let vazia = null, erro = null;
+  for (const a of abas) {
+    try {
+      const r = { ...lerLinhas(a.linhas, { base1904 }), aba: a.nome };
+      if (r.itens.length) return r;
+      vazia ||= r;
+    } catch (e) { erro = e; }
+  }
+  if (vazia) return vazia;
+  throw erro || new Error('A planilha está vazia.');
 }
 
 function lerOFX(texto) {
@@ -150,7 +199,7 @@ function exportarCSV(db, lancs) {
   return '﻿' + linhas.join('\r\n');
 }
 
-const api = { centavos, dataDe, linhasCSV, lerCSV, lerOFX, importar, exportarCSV, semAcento };
+const api = { centavos, dataDe, linhasCSV, lerCSV, lerLinhas, lerAbas, lerOFX, importar, exportarCSV, semAcento };
 if (typeof module !== 'undefined') module.exports = api;
 else root.Arquivos = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -76,7 +76,8 @@ function formLanc(inicial = {}) {
       ? ''
       : `<div class="abas">${[['despesa', 'Despesa'], ['receita', 'Receita'], ['cartao', 'Cartão'], ['transferencia', 'Transferir']].map(([v, n]) => `<button type="button" data-tipo="${v}" aria-pressed="${v === t}">${n}</button>`).join('')}</div>`;
     const semCartao = ehCartao && !cartoesAtivos(r.cartao).length;
-    const corpo = `${tipos}
+    const corpo = `${r.aviso ? `<p class="aviso-foto">${esc(r.aviso)}</p>` : original ? '' : '<div class="acoes" style="margin-bottom:12px"><button type="button" class="bt" data-foto style="flex:1">Preencher com uma foto</button></div>'}
+${tipos}
 ${semCartao ? '<p>Cadastre um cartão em <b>Cartões</b> para lançar compras no crédito.</p>' : ''}
 <div class="valorzao">${campo(r.repetir === 'parcelada' && !original ? 'Valor total da compra' : 'Valor', dinheiro('valor', r.valor))}</div>
 ${campo('Descrição', texto('desc', r.desc, 'list="descs" autocomplete="off"') + `<datalist id="descs">${[...new Set(db.lancs.filter(l => l.tipo === t).map(l => l.desc))].slice(-60).map(d => `<option value="${esc(d)}">`).join('')}</datalist>`)}
@@ -116,7 +117,11 @@ ${!transf ? marca('ignorado', 'Ignorar nos relatórios e no planejamento', r.ign
       }
     });
 
-    form.querySelectorAll('[data-tipo]').forEach(b => { b.onclick = () => { guardar(form); r.tipo = b.dataset.tipo; r.categoria = ''; if (r.tipo === 'transferencia' && r.repetir === 'parcelada') r.repetir = 'nao'; desenharForm(); }; });
+    const foto = form.querySelector('[data-foto]');
+    if (foto) foto.onclick = () => formFoto();
+    // a categoria só se perde ao trocar entre despesa e receita
+    const ehReceita = t => t === 'receita';
+    form.querySelectorAll('[data-tipo]').forEach(b => { b.onclick = () => { guardar(form); if (ehReceita(r.tipo) !== ehReceita(b.dataset.tipo)) r.categoria = ''; r.tipo = b.dataset.tipo; if (r.tipo === 'transferencia' && r.repetir === 'parcelada') r.repetir = 'nao'; desenharForm(); }; });
     const rep = form.querySelector('[name=repetir]');
     if (rep) rep.onchange = () => { guardar(form); desenharForm(); };
 
@@ -146,6 +151,79 @@ ${!transf ? marca('ignorado', 'Ignorar nos relatórios e no planejamento', r.ign
 function perguntarEscopo(titulo, l, fazer) {
   const oque = l.parcela ? 'parcela' : 'ocorrência';
   perguntar(titulo, `Este lançamento se repete. Aplicar a quais?`, [['esta', `Só esta ${oque}`, 'forte'], ['futuras', 'Esta e as próximas'], ['todas', 'Todas']], fazer);
+}
+
+/* ---------- lançamento por foto (IA) ---------- */
+// a chave fica fora de db, para nunca ir junto em backups e exportações
+const CHAVE_IA = 'monteiro.ia';
+function lerIA() { try { return JSON.parse(localStorage.getItem(CHAVE_IA)) || {}; } catch (e) { return {}; } }
+
+function formChaveIA(depois) {
+  const ia = lerIA();
+  const form = abrirFolha('Leitura de foto com IA', `
+<p class="pequeno sua">Para ler fotos, o app usa o Claude, da Anthropic. É um serviço pago à parte (a assinatura do Claude.ai não inclui). Crie uma conta e uma chave em <a href="https://platform.claude.com/" target="_blank" rel="noopener noreferrer">platform.claude.com</a>, de preferência com um limite de gasto baixo.</p>
+${campo('Sua chave de API', `<input type="password" name="chave" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${ia.chave ? 'Já salva (deixe em branco para manter)' : 'sk-ant-…'}">`)}
+${campo('Modelo', selecao('modelo', opcoes(Foto.MODELOS, ia.modelo || Foto.MODELOS[0][0])))}
+<p class="pequeno sua">A chave fica salva somente neste navegador e não entra no backup. Cada leitura envia à Anthropic a foto e os nomes das suas categorias de despesa.</p>`, {
+    extras: ia.chave ? '<button type="button" class="bt perigo" data-remover>Remover chave</button>' : '',
+    aoSalvar: v => {
+      const chave = (v.chave || '').trim() || ia.chave;
+      if (!chave || /\s/.test(chave) || !/^[\x21-\x7e]+$/.test(chave)) throw new Error('Cole a chave de API, sem espaços.');
+      try { localStorage.setItem(CHAVE_IA, JSON.stringify({ chave, modelo: v.modelo })); }
+      catch (e) { throw new Error('Não foi possível salvar a chave neste navegador.'); }
+      if (depois) setTimeout(depois, 0);
+      return 'Chave salva';
+    }
+  });
+  const rem = form.querySelector('[data-remover]');
+  if (rem) rem.onclick = () => { localStorage.removeItem(CHAVE_IA); fecharFolha(); desenhar(); avisar('Chave removida'); };
+}
+
+/* reduz a foto antes de enviar: menos dados e custo menor, ainda legível */
+async function prepararImagem(arquivo) {
+  let img;
+  try { img = await createImageBitmap(arquivo, { imageOrientation: 'from-image' }); }
+  catch (e) { throw new Error('Não consegui abrir essa imagem. Use uma foto JPG ou PNG.'); }
+  const f = Math.min(1, 1568 / Math.max(img.width, img.height));
+  const tela = document.createElement('canvas');
+  tela.width = Math.max(1, Math.round(img.width * f)); tela.height = Math.max(1, Math.round(img.height * f));
+  const c = tela.getContext('2d');
+  c.fillStyle = '#fff'; c.fillRect(0, 0, tela.width, tela.height); // PNG transparente não vira fundo preto
+  c.drawImage(img, 0, 0, tela.width, tela.height);
+  img.close();
+  return tela.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+function formFoto() {
+  if (!lerIA().chave) return formChaveIA(formFoto);
+  const form = abrirFolha('Lançar por foto', `
+<p class="pequeno sua">Fotografe o cupom, a nota ou o comprovante. A foto é enviada à Anthropic para leitura (serviço pago) e nada é salvo antes de você conferir.</p>
+${campo('Tirar foto agora', '<input type="file" name="camera" accept="image/*" capture="environment">')}
+${campo('Ou escolher uma imagem', '<input type="file" name="imagem" accept="image/*">')}
+<p class="pequeno" role="status" data-estado></p>`, { extras: '<button type="button" class="bt" data-chave>Configurar chave</button>' });
+  form.querySelector('[data-chave]').onclick = () => formChaveIA(formFoto);
+  const campos = [...form.querySelectorAll('input[type=file]')];
+  const estado = form.querySelector('[data-estado]'), erro = form.querySelector('.erro');
+  const aberto = () => form.isConnected && folha.open;
+  campos.forEach(entrada => { entrada.onchange = async () => {
+    const arquivo = entrada.files[0];
+    if (!arquivo) return;
+    const ia = lerIA(), parada = new AbortController(), parar = () => parada.abort();
+    const limite = setTimeout(parar, 90000);
+    folha.addEventListener('close', parar);
+    erro.textContent = ''; estado.textContent = 'Lendo a foto…'; campos.forEach(c => { c.disabled = true; });
+    try {
+      const categorias = db.categorias.filter(c => c.tipo === 'despesa' && !c.arquivada).map(c => ({ id: c.id, nome: nomeCat(c.id) }));
+      const lido = await Foto.ler({ chave: ia.chave, modelo: ia.modelo, imagem: await prepararImagem(arquivo), categorias, hoje: D.hoje(), sinal: parada.signal });
+      if (aberto()) formLanc(lido);
+    } catch (x) {
+      if (aberto()) erro.textContent = x.message;
+    } finally {
+      clearTimeout(limite);
+      folha.removeEventListener('close', parar);
+      if (form.isConnected) { estado.textContent = ''; campos.forEach(c => { c.disabled = false; c.value = ''; }); }
+    }
+  }; });
 }
 
 /* ---------- conta ---------- */
@@ -335,34 +413,61 @@ async function lerArquivo(arquivo) {
   catch (e) { return new TextDecoder('windows-1252').decode(buf); } // comum em extratos de banco
 }
 
+/* planilha .xlsx, CSV ou OFX → { itens, ignoradas, semSinal } */
+async function lerExtrato(arquivo) {
+  if (/\.xls$/i.test(arquivo.name)) throw new Error('Formato antigo (.xls). No Excel, use "Salvar como" e escolha .xlsx.');
+  if (/\.xlsx$/i.test(arquivo.name)) {
+    if (arquivo.size > 8e6) throw new Error('Arquivo grande demais (máximo 8 MB).');
+    return A.lerAbas(await Planilha.lerXLSX(await arquivo.arrayBuffer()));
+  }
+  const t = await lerArquivo(arquivo);
+  return /<OFX>|<STMTTRN>/i.test(t) ? A.lerOFX(t) : A.lerCSV(t);
+}
+
+/* o que vai entrar, para conferir antes de importar */
+function previa(itens, ignoradas) {
+  if (!itens.length) return `<p class="vazio">Nenhum lançamento encontrado${ignoradas ? ` (${ignoradas} linha(s) sem data ou valor)` : ''}.</p>`;
+  const resumo = (lista, nome) => `${lista.length} ${nome} (${din(lista.reduce((a, i) => a + Math.abs(i.valor), 0))})`;
+  const linhas = itens.slice(0, 5).map(i => `<div class="item"><div class="meio"><span>${esc(i.desc)}</span><small>${esc(dataBR(i.data))}${i.categoria ? ' · ' + esc(i.categoria) : ''}</small></div><span class="valor ${i.valor > 0 ? 'rec' : 'des'}">${i.valor > 0 ? '+ ' : '− '}${esc(din(Math.abs(i.valor)))}</span></div>`).join('');
+  return `<p class="pequeno"><b>${esc(resumo(itens.filter(i => i.valor < 0), 'despesa(s)'))}</b> · <b>${esc(resumo(itens.filter(i => i.valor > 0), 'receita(s)'))}</b>${ignoradas ? ` · ${ignoradas} linha(s) ignorada(s)` : ''}</p>${linhas}${itens.length > 5 ? `<p class="pequeno sua">e mais ${itens.length - 5}…</p>` : ''}`;
+}
+
 function formImportar() {
   const destinos = [...db.contas.filter(c => !c.arquivada).map(c => ['conta:' + c.id, 'Conta: ' + c.nome]), ...db.cartoes.filter(c => !c.arquivado).map(c => ['cartao:' + c.id, 'Cartão: ' + c.nome])];
-  let lido = null;
-  const form = abrirFolha('Importar extrato', `
-<p class="pequeno sua">Aceita OFX do banco ou CSV com as colunas data, descrição, valor (negativo = despesa) e, se quiser, categoria. Itens já lançados são ignorados.</p>
-${campo('Arquivo', '<input type="file" name="arquivo" accept=".csv,.ofx,.txt">')}
+  let lido = null, pedido = 0;
+  const ajustados = inverter => (inverter ? lido.itens.map(i => ({ ...i, valor: -i.valor })) : lido.itens);
+  const form = abrirFolha('Importar planilha ou extrato', `
+<p class="pequeno sua">Aceita planilha Excel (.xlsx), CSV ou OFX do banco. Na planilha, use uma linha de títulos com <b>Data</b>, <b>Descrição</b>, <b>Valor</b> e, se quiser, <b>Categoria</b> e <b>Tipo</b> (receita ou despesa). Itens já lançados são ignorados.</p>
+${campo('Arquivo', '<input type="file" name="arquivo" accept=".xlsx,.xls,.csv,.ofx,.txt">')}
 ${campo('Importar para', selecao('destino', opcoes(destinos, '')))}
-${marca('inverter', 'Inverter sinais (faturas de cartão em CSV costumam vir com compras positivas)', false)}`, {
+${marca('inverter', 'Inverter sinais (trocar despesas e receitas)', false)}
+<div data-previa></div>`, {
     rotulo: 'Importar',
     aoSalvar: v => {
-      if (!lido) throw new Error('Escolha um arquivo válido.');
+      if (!lido || !lido.itens.length) throw new Error('Escolha um arquivo com lançamentos.');
       const [tipo, id] = (v.destino || '').split(':');
       if (!id) throw new Error('Escolha a conta ou o cartão.');
-      const itens = v.inverter ? lido.itens.map(i => ({ ...i, valor: -i.valor })) : lido.itens;
-      const r = A.importar(db, itens, { [tipo]: id });
+      const r = A.importar(db, ajustados(v.inverter), { [tipo]: id });
       return `${r.novos} importado(s), ${r.repetidos} já existiam`;
     }
   });
+  const inverter = form.querySelector('[name=inverter]'), area = form.querySelector('[data-previa]');
+  const mostrar = () => {
+    if (!lido) { area.innerHTML = ''; return; }
+    const nota = lido.semSinal ? '<p class="pequeno sua">Todos os valores vieram positivos, então marquei como despesas. Se forem receitas, desmarque "Inverter sinais".</p>' : '';
+    area.innerHTML = nota + previa(ajustados(inverter.checked), lido.ignoradas);
+  };
+  inverter.onchange = mostrar;
   form.querySelector('[name=arquivo]').onchange = async e => {
-    const erro = form.querySelector('.erro');
-    lido = null; erro.textContent = '';
+    const erro = form.querySelector('.erro'), vez = ++pedido;
+    lido = null; erro.textContent = ''; inverter.checked = false; mostrar();
     const arq = e.target.files[0];
     if (!arq) return;
     try {
-      const t = await lerArquivo(arq);
-      lido = /<OFX>|<STMTTRN>/i.test(t) ? A.lerOFX(t) : A.lerCSV(t);
-      avisar(`${lido.itens.length} lançamento(s) lidos${lido.ignoradas ? `, ${lido.ignoradas} linha(s) ignoradas` : ''}`);
-    } catch (x) { erro.textContent = x.message; }
+      const r = await lerExtrato(arq);
+      if (vez !== pedido) return;
+      lido = r; inverter.checked = !!r.semSinal; mostrar();
+    } catch (x) { if (vez === pedido) erro.textContent = x.message; }
   };
 }
 
