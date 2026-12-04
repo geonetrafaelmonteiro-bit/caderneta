@@ -1,7 +1,9 @@
 /* Monteiro Finanças — utilidades de interface, estado e persistência */
 'use strict';
 const D = window.Dados, A = window.Arquivos;
-const CHAVE = 'caderneta.v2';
+const CHAVE_BASE = 'caderneta.v2';
+// com login, cada conta tem a sua própria chave (ver conta.js)
+let chaveDados = CHAVE_BASE;
 
 const TRACOS = {
   casa: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
@@ -49,19 +51,23 @@ let db;
 let falhouLer = false;
 function carregar() {
   let bruto = null;
-  try { bruto = localStorage.getItem(CHAVE); } catch (e) { /* armazenamento bloqueado */ }
+  try { bruto = localStorage.getItem(chaveDados); } catch (e) { /* armazenamento bloqueado */ }
   if (bruto) {
     try { return D.validar(JSON.parse(bruto)); } catch (e) {
       // não sobrescreve dados que não conseguiu ler
       falhouLer = true;
-      try { localStorage.setItem(CHAVE + '.recuperar', bruto); } catch (_) { /* sem espaço */ }
+      try { localStorage.setItem(chaveDados + '.recuperar', bruto); } catch (_) { /* sem espaço */ }
     }
   }
   return D.novoBanco();
 }
 function salvar() {
-  try { localStorage.setItem(CHAVE, JSON.stringify(db)); }
-  catch (e) { avisar('Não foi possível salvar neste navegador. Faça um backup em Ajustes.'); }
+  const novo = JSON.stringify(db);
+  try {
+    if (localStorage.getItem(chaveDados) === novo) return;
+    localStorage.setItem(chaveDados, novo);
+  } catch (e) { return avisar('Não foi possível salvar neste navegador. Faça um backup em Ajustes.'); }
+  Conta.alterou();
 }
 
 const ui = {

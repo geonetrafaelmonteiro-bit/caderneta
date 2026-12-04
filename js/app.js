@@ -10,6 +10,11 @@ function aplicarTema() {
   document.documentElement.dataset.tema = escuro ? 'escuro' : 'claro';
 }
 
+/* antes de entrar ainda não há preferências salvas */
+function aplicarTemaPadrao() {
+  document.documentElement.dataset.tema = temaEscuro.matches ? 'escuro' : 'claro';
+}
+
 function menu() {
   const b = (id, nome, ic, classe = '') => {
     const ativo = ui.tela === id || (id === 'mais' && !['inicio', 'lancamentos', 'planejamento'].includes(ui.tela));
@@ -84,7 +89,10 @@ const ACOES = {
     if (!db.lancs.length) return carregarExemplo();
     perguntar('Carregar exemplo', 'Seus dados atuais serão substituídos. Faça um backup antes, se quiser mantê-los.', [['sim', 'Substituir', 'perigo']], carregarExemplo);
   },
-  apagar: () => perguntar('Apagar tudo', 'Todas as contas, cartões, lançamentos, limites e objetivos serão apagados.', [['sim', 'Apagar tudo', 'perigo']], () => comDesfazer('Dados apagados', () => { db = D.novoBanco(); ui.cartao = ''; ui.faturaMes = ''; })),
+  sincronizar: () => Conta.sincronizarAgora(),
+  'trocar-senha': () => Conta.trocarSenha(),
+  sair: () => perguntar('Sair da conta', 'Os dados continuam salvos na nuvem. Neste aparelho eles são apagados, junto com a chave de IA, se houver.', [['sim', 'Sair', 'forte']], () => Conta.sair()),
+  apagar: () => perguntar('Apagar tudo', `Todas as contas, cartões, lançamentos, limites e objetivos serão apagados${Conta.ligada ? ', também da sua conta na nuvem' : ''}.`, [['sim', 'Apagar tudo', 'perigo']], () => comDesfazer('Dados apagados', () => { db = D.novoBanco(); ui.cartao = ''; ui.faturaMes = ''; })),
   'nova-conta': () => formConta(),
   'editar-conta': id => formConta(id),
   'ver-conta': id => { Object.assign(ui, { fConta: id, fTipo: '', fCat: '', fStatus: '', fTag: '', busca: '' }); ir('lancamentos'); },
@@ -111,6 +119,7 @@ const ACOES = {
 };
 
 app.addEventListener('click', e => {
+  if (!db) return; // tela de login
   const el = e.target.closest('[data-acao]');
   if (el && !el.disabled) ACOES[el.dataset.acao]?.(el.dataset.a, el.dataset.b);
 });
@@ -157,17 +166,26 @@ function lembrar() {
   salvar();
 }
 
-temaEscuro.addEventListener('change', desenhar);
+temaEscuro.addEventListener('change', () => { if (db) desenhar(); });
 // outra aba alterou os dados
-addEventListener('storage', e => { if (e.key === CHAVE) { db = carregar(); desenhar(); } });
+addEventListener('storage', e => { if (db && e.key === chaveDados) { db = carregar(); desenhar(); } });
 
-db = carregar();
 const inicialTela = location.hash.slice(1);
 if (SECOES.some(s => s[0] === inicialTela) || inicialTela === 'mais') ui.tela = inicialTela;
-D.gerarFixas(db, D.somaMes(D.mesDe(D.hoje()), 12));
-desenhar();
-if (falhouLer) avisar('Não consegui ler os dados salvos. Uma cópia foi guardada neste navegador.');
+
+function mostrarApp() {
+  D.gerarFixas(db, D.somaMes(D.mesDe(D.hoje()), 12));
+  desenhar();
+  if (falhouLer) avisar('Não consegui ler os dados salvos. Uma cópia foi guardada neste navegador.');
+}
+if (Conta.ligada) {
+  aplicarTemaPadrao();
+  Conta.iniciar(mostrarApp);
+} else {
+  db = carregar();
+  mostrarApp();
+}
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(lembrar).catch(() => {}));
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(() => { if (db) lembrar(); }).catch(() => {}));
 }

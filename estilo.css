@@ -41,6 +41,9 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
   #conteudo{margin-left:220px;max-width:1180px;padding:28px 32px 48px}
 }
 
+main.entrada{max-width:400px;margin:0 auto;padding:calc(32px + env(safe-area-inset-top)) 16px 32px}
+.entrada h1{text-align:center;margin-bottom:16px}
+.entrada .link{display:block;margin:6px auto}
 .topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
 .topo h1{margin-right:auto}
 .mes{display:flex;align-items:center;gap:2px;background:var(--papel);border:1px solid var(--linha);border-radius:999px;padding:2px}
@@ -122,7 +125,7 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 
 /* filtros e formulários */
 .filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:10px}
-input[type=text],input[type=password],input[type=search],input[type=date],input[type=month],input[type=number],select,textarea{width:100%;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);font-size:16px}
+input[type=text],input[type=email],input[type=password],input[type=search],input[type=date],input[type=month],input[type=number],select,textarea{width:100%;min-width:0;min-height:40px;padding:6px 10px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);font-size:16px}
 textarea{min-height:70px;resize:vertical}
 input[type=color]{width:56px;height:40px;border:1px solid var(--linha);border-radius:8px;background:var(--papel);padding:3px}
 .campo{display:block;margin-bottom:12px;min-width:0}

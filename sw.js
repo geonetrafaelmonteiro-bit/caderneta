@@ -1,9 +1,9 @@
 /* Monteiro Finanças — funciona offline após a primeira visita */
 const PREFIXO = 'caderneta2-';
-const CACHE = PREFIXO + 'v6';
+const CACHE = PREFIXO + 'v7';
 const ARQUIVOS = [
   './', 'index.html', 'estilo.css', 'fonts.css', 'manifest.webmanifest',
-  'js/dados.js', 'js/arquivos.js', 'js/exportar.js', 'js/planilha.js', 'js/foto.js', 'js/fatura.js', 'js/ui.js', 'js/telas.js', 'js/formularios.js', 'js/app.js',
+  'js/config.js', 'js/nuvem.js', 'js/conta.js', 'js/dados.js', 'js/arquivos.js', 'js/exportar.js', 'js/planilha.js', 'js/foto.js', 'js/fatura.js', 'js/ui.js', 'js/telas.js', 'js/formularios.js', 'js/app.js',
   'fonts/source-serif-4-latin-400-normal.woff2', 'fonts/source-serif-4-latin-600-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
 ];

@@ -155,7 +155,7 @@ function perguntarEscopo(titulo, l, fazer) {
 
 /* ---------- lançamento por foto (IA) ---------- */
 // a chave fica fora de db, para nunca ir junto em backups e exportações
-const CHAVE_IA = 'monteiro.ia';
+let CHAVE_IA = 'monteiro.ia';
 function lerIA() { try { return JSON.parse(localStorage.getItem(CHAVE_IA)) || {}; } catch (e) { return {}; } }
 
 function formChaveIA(depois) {
