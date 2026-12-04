@@ -17,8 +17,8 @@ const INSTRUCOES = `Você lê fotos de cupons fiscais, notas, recibos, boletos e
 - descricao: nome curto do estabelecimento ou do que foi pago, como a pessoa escreveria num controle de gastos.
 - categoria: o id da lista que melhor combina.`;
 
-/* categorias: [{ id, nome }] de despesa; imagem: JPEG em base64 */
-function montarPedido({ chave, modelo, imagem, categorias, hoje }) {
+/* cabeçalhos e corpo comuns às leituras (foto e fatura) */
+function montarRequisicao({ chave, modelo, instrucoes, conteudo, esquema, esforco, maxTokens }) {
   const escolhido = MODELOS.some(m => m[0] === modelo) ? modelo : MODELOS[0][0];
   const cabecalhos = {
     'content-type': 'application/json',
@@ -28,33 +28,10 @@ function montarPedido({ chave, modelo, imagem, categorias, hoje }) {
   };
   const corpo = {
     model: escolhido,
-    max_tokens: 16000,
-    system: INSTRUCOES,
-    output_config: {
-      effort: 'low',
-      format: {
-        type: 'json_schema',
-        schema: {
-          type: 'object',
-          properties: {
-            eh_comprovante: { type: 'boolean' },
-            valor: { type: 'number' },
-            data: { type: 'string' },
-            descricao: { type: 'string' },
-            categoria: { type: 'string', enum: categorias.map(c => c.id) }
-          },
-          required: ['eh_comprovante', 'valor', 'data', 'descricao', 'categoria'],
-          additionalProperties: false
-        }
-      }
-    },
-    messages: [{
-      role: 'user',
-      content: [
-        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imagem } },
-        { type: 'text', text: `Hoje é ${hoje}. Categorias (id: nome):\n${categorias.map(c => `${c.id}: ${c.nome}`).join('\n')}` }
-      ]
-    }]
+    max_tokens: maxTokens,
+    system: instrucoes,
+    output_config: { effort: esforco, format: { type: 'json_schema', schema: esquema } },
+    messages: [{ role: 'user', content: conteudo }]
   };
   // se o filtro de segurança recusar por engano, a própria API tenta outro modelo (só existe no Opus)
   if (escolhido === 'claude-opus-5-5') {
@@ -62,6 +39,30 @@ function montarPedido({ chave, modelo, imagem, categorias, hoje }) {
     corpo.fallbacks = 'default';
   }
   return { cabecalhos, corpo };
+}
+
+/* categorias: [{ id, nome }] de despesa; imagem: JPEG em base64 */
+function montarPedido({ chave, modelo, imagem, categorias, hoje }) {
+  return montarRequisicao({
+    chave, modelo, instrucoes: INSTRUCOES, esforco: 'low', maxTokens: 16000,
+    esquema: {
+      type: 'object',
+      properties: {
+        eh_comprovante: { type: 'boolean' },
+        valor: { type: 'number' },
+        data: { type: 'string' },
+        descricao: { type: 'string' },
+        categoria: { type: 'string', enum: categorias.map(c => c.id) }
+      },
+      required: ['eh_comprovante', 'valor', 'data', 'descricao', 'categoria'],
+      additionalProperties: false
+    },
+    conteudo: [
+      { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imagem } },
+      { type: 'text', text: `Hoje é ${hoje}. Categorias (id: nome):
+${categorias.map(c => `${c.id}: ${c.nome}`).join('\n')}` }
+    ]
+  });
 }
 
 /* resposta da API → valores iniciais do formulário de lançamento */
@@ -92,10 +93,10 @@ function mensagemErro(status, corpo) {
   if (status === 401) return 'Chave de API inválida ou revogada. Confira a chave em Ajustes.';
   if (status === 402 || /credit balance|billing/i.test(detalhe)) return 'Sua conta da API está sem créditos.';
   if (status === 403) return 'Esta chave não tem permissão para usar o modelo escolhido.';
-  if (status === 413) return 'A imagem ficou grande demais. Tente outra foto.';
+  if (status === 413) return 'O arquivo ficou grande demais para a leitura.';
   if (status === 429) return 'Limite de uso da API atingido. Aguarde um pouco e tente de novo.';
   if (status >= 500) return 'O serviço de IA está indisponível agora. Tente de novo em instantes.';
-  return `Não foi possível ler a foto (erro ${status}${detalhe ? ': ' + detalhe.slice(0, 200) : ''}).`;
+  return `Não foi possível fazer a leitura (erro ${status}${detalhe ? ': ' + detalhe.slice(0, 200) : ''}).`;
 }
 
 async function ler({ sinal, buscar, ...pedido }) {
@@ -111,7 +112,7 @@ async function ler({ sinal, buscar, ...pedido }) {
   return interpretar(json, pedido);
 }
 
-const api = { MODELOS, montarPedido, interpretar, mensagemErro, ler };
+const api = { URL_API, MODELOS, montarRequisicao, montarPedido, interpretar, mensagemErro, ler };
 if (typeof module !== 'undefined') module.exports = api;
 else root.Foto = api;
 })(typeof self !== 'undefined' ? self : this);

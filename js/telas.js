@@ -154,7 +154,7 @@ function telaLancamentos() {
 <select data-filtro="fStatus" aria-label="Situação">${opcoes([['', 'Pagos e pendentes'], ['pago', 'Pagos'], ['pendente', 'Pendentes']], ui.fStatus)}</select>
 ${tags.length ? `<select data-filtro="fTag" aria-label="Tag">${opcoes([['', 'Todas as tags'], ...tags.map(t => [t, '#' + t])], ui.fTag)}</select>` : ''}
 </div>
-<div class="acoes" style="margin-bottom:8px"><button class="bt mini" ${acao('calendario')} aria-pressed="${ui.calendario}">${ui.calendario ? 'Ver lista' : 'Ver calendário'}</button><button class="bt mini" ${acao('selecionar')}>${ui.selecao ? 'Cancelar seleção' : 'Selecionar vários'}</button><button class="bt mini" ${acao('foto')}>Lançar por foto</button><button class="bt mini" ${acao('importar')}>Importar planilha</button><button class="bt mini" ${acao('exportar')}>Exportar</button></div>
+<div class="acoes" style="margin-bottom:8px"><button class="bt mini" ${acao('calendario')} aria-pressed="${ui.calendario}">${ui.calendario ? 'Ver lista' : 'Ver calendário'}</button><button class="bt mini" ${acao('selecionar')}>${ui.selecao ? 'Cancelar seleção' : 'Selecionar vários'}</button><button class="bt mini" ${acao('foto')}>Lançar por foto</button><button class="bt mini" ${acao('importar')}>Importar planilha</button><button class="bt mini" ${acao('fatura')}>Importar fatura PDF</button><button class="bt mini" ${acao('exportar')}>Exportar</button></div>
 <div id="lista">${listaLancamentos()}</div>
 </section>`;
 }
@@ -190,7 +190,7 @@ function telaCartoes() {
 <header><div class="mes"><button class="bt icone" ${acao('fatura-mes', D.somaMes(ym, -1))} aria-label="Fatura anterior">${icone('esq')}</button><strong>${esc(nomeMes(ym))}</strong><button class="bt icone" ${acao('fatura-mes', D.somaMes(ym, 1))} aria-label="Próxima fatura">${icone('dir')}</button></div><span class="etiqueta">${status}</span></header>
 <div class="numeros" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0">${numero('Total da fatura', din(f.total))}${numero('Falta pagar', din(f.resta), f.resta ? 'des' : 'rec')}</div>
 <p class="pequeno sua">Fecha em ${esc(dataBR(f.fecha))} · vence em ${esc(dataBR(f.vence))}</p>
-<div class="acoes"><button class="bt forte" ${acao('pagar-fatura', c.id, ym)} ${f.resta ? '' : 'disabled'}>Pagar fatura</button><button class="bt" ${acao('compra-cartao', c.id, ym)}>Lançar compra</button>${f.pagamentos.length ? `<button class="bt" ${acao('reabrir', c.id, ym)}>Reabrir</button>` : ''}<button class="bt" ${acao('editar-cartao', c.id)}>Editar cartão</button></div>
+<div class="acoes"><button class="bt forte" ${acao('pagar-fatura', c.id, ym)} ${f.resta ? '' : 'disabled'}>Pagar fatura</button><button class="bt" ${acao('compra-cartao', c.id, ym)}>Lançar compra</button><button class="bt" ${acao('fatura', c.id)}>Importar fatura PDF</button>${f.pagamentos.length ? `<button class="bt" ${acao('reabrir', c.id, ym)}>Reabrir</button>` : ''}<button class="bt" ${acao('editar-cartao', c.id)}>Editar cartão</button></div>
 <p class="pequeno" style="margin:14px 0 0">Limite disponível: <b>${esc(din(c.limite - usado))}</b></p>${barra(c.limite ? usado / c.limite : 0, usado > c.limite * 0.8 ? 'ale' : '')}
 </section>
 ${bloco('Fatura por categoria', rosca(dados, dados.reduce((a, d) => a + d.total, 0)))}

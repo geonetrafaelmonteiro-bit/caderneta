@@ -66,6 +66,7 @@ const ACOES = {
   importar: () => formImportar(),
   foto: () => formFoto(),
   'chave-ia': () => formChaveIA(),
+  fatura: id => formFatura(id),
   exportar: () => {
     // exatamente o que está na lista: filtros, busca e dia do calendário
     const lista = filtrados().filter(l => !(ui.calendario && ui.dia) || l.data === ui.dia);

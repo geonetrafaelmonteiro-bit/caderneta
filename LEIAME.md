@@ -43,6 +43,10 @@ Uma linha de títulos com **Data** e **Valor** (ou colunas separadas **Entrada**
 
 Usa a API do Claude (Anthropic), paga e separada da assinatura do Claude.ai. Cada pessoa cola a própria chave em **Ajustes**; ela fica no `localStorage` (chave `monteiro.ia`), fora dos backups, e **nunca deve ser colocada no código ou no repositório**. A cada leitura são enviados a foto reduzida e os nomes das categorias de despesa. O lançamento só é salvo depois que o usuário confere. Quem tiver acesso ao aparelho ou publicar outra página no mesmo endereço (`usuario.github.io`) consegue ler a chave, por isso defina um limite de gasto na conta.
 
+## Importar fatura de cartão em PDF
+
+Usa a mesma chave da leitura de foto. O **PDF inteiro** é enviado à Anthropic. O app lista compras, parcelas, tarifas e estornos (pagamentos e saldo anterior ficam de fora), sugere a categoria e mostra uma tela de conferência; o que já parece lançado vem desmarcado. Só as parcelas cobradas nesta fatura são lançadas, sem criar as futuras. PDF protegido por senha não é aceito (imprima como PDF para gerar uma cópia sem senha). Máximo de 10 MB.
+
 ## Onde ficam os dados
 
 Somente no navegador do aparelho (`localStorage`, chave `caderneta.v2`), sem criptografia. Faça backups em **Ajustes**.

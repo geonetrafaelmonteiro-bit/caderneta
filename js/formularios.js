@@ -226,6 +226,113 @@ ${campo('Ou escolher uma imagem', '<input type="file" name="imagem" accept="imag
   }; });
 }
 
+/* ---------- fatura de cartão em PDF (IA) ---------- */
+let ultimaFatura = null; // para não pagar outra leitura se a conferência for fechada sem querer
+
+async function prepararPDF(arquivo) {
+  if (arquivo.size > 10e6) throw new Error('PDF grande demais (máximo 10 MB).');
+  const bruto = new TextDecoder('latin1').decode(await arquivo.arrayBuffer());
+  if (!bruto.slice(0, 1024).includes('%PDF-')) throw new Error('Este arquivo não é um PDF.');
+  if (bruto.includes('/Encrypt')) throw new Error('Este PDF é protegido por senha. Abra a fatura, use Imprimir → "Salvar como PDF" e escolha a nova cópia.');
+  return new Promise((ok, falha) => {
+    const leitor = new FileReader();
+    leitor.onload = () => ok(String(leitor.result).split(',')[1]);
+    leitor.onerror = () => falha(new Error('Não consegui ler o arquivo.'));
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+function formFatura(cartaoId) {
+  if (!cartoesAtivos().length) return perguntar('Importar fatura', 'Cadastre primeiro o cartão desta fatura.', [['sim', 'Novo cartão', 'forte']], () => formCartao());
+  if (!lerIA().chave) return formChaveIA(() => formFatura(cartaoId));
+  const form = abrirFolha('Importar fatura em PDF', `
+<p class="pequeno sua">O <b>PDF inteiro</b> é enviado à Anthropic para leitura, inclusive o que ele mostrar de seus dados pessoais. É um serviço pago e uma fatura custa mais que uma foto. Nada é salvo antes de você conferir.</p>
+${campo('Cartão', selecao('cartao', opcoes(cartoesAtivos(), cartaoId || ui.cartao)))}
+${campo('Fatura (PDF)', '<input type="file" name="arquivo" accept=".pdf,application/pdf">')}
+<p class="pequeno" role="status" data-estado></p>`, {
+    extras: `<button type="button" class="bt forte" data-ler style="flex:1">Ler fatura</button>${ultimaFatura ? '<button type="button" class="bt" data-ultima>Ver última leitura</button>' : ''}`
+  });
+  const botao = form.querySelector('[data-ler]'), estado = form.querySelector('[data-estado]'), erro = form.querySelector('.erro');
+  const aberto = () => form.isConnected && folha.open;
+  const ultima = form.querySelector('[data-ultima]');
+  if (ultima) ultima.onclick = () => formConferirFatura(ultimaFatura, form.elements.cartao.value);
+  botao.onclick = async () => {
+    const arquivo = form.elements.arquivo.files[0], cartao = form.elements.cartao.value, ia = lerIA();
+    if (!arquivo) { erro.textContent = 'Escolha o PDF da fatura.'; return; }
+    const parada = new AbortController(), parar = () => parada.abort();
+    const limite = setTimeout(parar, 300000);
+    folha.addEventListener('close', parar);
+    erro.textContent = ''; estado.textContent = 'Lendo a fatura… pode levar um ou dois minutos.'; botao.disabled = true;
+    try {
+      const categorias = db.categorias.filter(c => c.tipo === 'despesa' && !c.arquivada).map(c => ({ id: c.id, nome: nomeCat(c.id) }));
+      // "outras despesas" por último: é a reserva quando a categoria não vem
+      categorias.sort((a, b) => (a.id === 'outros-d') - (b.id === 'outros-d'));
+      const lida = await Fatura.ler({
+        chave: ia.chave, modelo: ia.modelo, pdf: await prepararPDF(arquivo), categorias, hoje: D.hoje(), sinal: parada.signal,
+        aoProgresso: n => { if (n) estado.textContent = `Lendo a fatura… ${n} lançamento(s) até agora.`; }
+      });
+      Fatura.aplicarHistorico(db, lida.itens);
+      ultimaFatura = lida;
+      if (aberto()) formConferirFatura(lida, cartao);
+    } catch (x) {
+      if (aberto()) { erro.textContent = x.message; estado.textContent = ''; }
+    } finally {
+      clearTimeout(limite);
+      folha.removeEventListener('close', parar);
+      botao.disabled = false;
+    }
+  };
+}
+
+function formConferirFatura(lida, cartaoId) {
+  const cartao = D.acha(db.cartoes, cartaoId);
+  const mesInicial = lida.vencimento ? D.mesDe(lida.vencimento) : D.faturaPadrao(db, cartaoId);
+  const meses = [-2, -1, 0, 1, 2].map(k => D.somaMes(mesInicial, k));
+  const somaLida = lida.itens.reduce((a, i) => a + i.valor, 0);
+  const diferenca = lida.total && lida.total !== somaLida
+    ? `<p class="aviso-foto">Os itens lidos somam <b>${esc(brl(somaLida))}</b> e o total da fatura é <b>${esc(brl(lida.total))}</b>. Confira se falta algum lançamento (pagamentos e saldo anterior não entram).</p>` : '';
+  const linhas = lida.itens.map((it, i) => `<div class="conferir">
+<label class="marca-op"><input type="checkbox" name="usar${i}"> <span>${esc(it.desc)}</span><b class="${it.valor < 0 ? 'rec' : ''}">${it.valor < 0 ? '+ ' : ''}${esc(brl(Math.abs(it.valor)))}</b></label>
+<div class="dupla"><small>Compra em ${esc(dataBR(it.data))}<br><span data-marca="${i}"></span></small>${selecao('cat' + i, opcoesCategorias('despesa', it.categoria), `aria-label="Categoria de ${esc(it.desc)}"`)}</div></div>`).join('');
+
+  const form = abrirFolha('Conferir fatura', `
+<div class="dupla">${campo('Cartão', selecao('cartao', opcoes(cartoesAtivos(), cartao.id)))}${campo('Fatura de', selecao('fatura', opcoes(meses.map(m => [m, nomeMes(m)]), mesInicial)))}</div>
+${diferenca}${lida.ignorados ? `<p class="pequeno sua">${lida.ignorados} linha(s) sem data ou valor ficaram de fora.</p>` : ''}
+<p class="pequeno" data-resumo></p>
+${linhas}`, {
+    rotulo: 'Importar marcados',
+    aoSalvar: v => {
+      const escolhidos = lida.itens.map((it, i) => ({ ...it, categoria: v['cat' + i], usar: !!v['usar' + i] })).filter(i => i.usar);
+      if (!escolhidos.length) throw new Error('Marque ao menos um lançamento.');
+      const n = Fatura.importar(db, v.cartao, v.fatura, escolhidos);
+      ultimaFatura = null;
+      ui.cartao = v.cartao; ui.faturaMes = v.fatura;
+      return `${n} lançamento(s) importado(s) na fatura de ${nomeMes(v.fatura)}`;
+    }
+  });
+
+  const el = form.elements;
+  const resumir = () => {
+    const marcados = lida.itens.filter((_, i) => el['usar' + i].checked);
+    form.querySelector('[data-resumo]').innerHTML = `<b>${marcados.length} de ${lida.itens.length}</b> marcados · ${esc(brl(marcados.reduce((a, i) => a + i.valor, 0)))}`;
+  };
+  // o que já está lançado vem desmarcado
+  const marcar = () => {
+    Fatura.marcarRepetidos(db, el.cartao.value, el.fatura.value, lida.itens).forEach((m, i) => {
+      el['usar' + i].checked = !m;
+      form.querySelector(`[data-marca="${i}"]`).textContent = m === 'igual' ? 'já lançado' : m === 'parecido' ? 'parece já lançado (mesmo valor)' : '';
+    });
+    resumir();
+  };
+  el.cartao.onchange = marcar;
+  el.fatura.onchange = marcar;
+  form.addEventListener('change', e => {
+    if (e.target.type === 'checkbox') resumir();
+    else if (e.target.name.startsWith('cat'))lida.itens[Number(e.target.name.slice(3))].categoria = e.target.value;
+  });
+  marcar();
+}
+
 /* ---------- conta ---------- */
 function formConta(id) {
   const c = id ? D.acha(db.contas, id) : { nome: '', tipo: 'corrente', inicial: 0, cor: '#3b6fd1', somar: true, arquivada: false };
