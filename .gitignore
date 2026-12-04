@@ -1,5 +1,7 @@
 .claude/
 *.csv
 *.ofx
+*.xlsx
+*.pdf
 caderneta-backup-*.json
 monteiro-financas-backup-*.json

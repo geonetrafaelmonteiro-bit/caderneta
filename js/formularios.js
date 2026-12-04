@@ -313,6 +313,20 @@ function formTag(tag) {
   form.querySelector('[data-excluir]').onclick = () => { fecharFolha(); comDesfazer('Tag removida dos lançamentos', () => { D.renomearTag(db, tag, ''); ui.fTag = ''; }); };
 }
 
+/* ---------- exportação ---------- */
+function formExportar(lancs, titulo, sufixo) {
+  perguntar('Exportar', `${titulo} · ${lancs.length} lançamento(s). Os valores saem visíveis no arquivo.`, [['xlsx', 'Excel', 'forte'], ['pdf', 'PDF', 'forte'], ['csv', 'CSV']], formato => {
+    const nome = `monteiro-financas-${sufixo}.${formato}`;
+    if (formato === 'csv') baixar(nome, A.exportarCSV(db, lancs), 'text/csv;charset=utf-8');
+    else {
+      const r = Exportar.montarRelatorio(db, lancs, titulo);
+      if (formato === 'pdf') baixar(nome, Exportar.gerarPDF(r), 'application/pdf');
+      else baixar(nome, Exportar.gerarXLSX(r), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+    avisar(`Arquivo ${nome} gerado`);
+  });
+}
+
 /* ---------- importação e backup ---------- */
 async function lerArquivo(arquivo) {
   if (arquivo.size > 8e6) throw new Error('Arquivo grande demais (máximo 8 MB).');

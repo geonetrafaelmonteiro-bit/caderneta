@@ -1,9 +1,9 @@
 /* Monteiro Finanças — funciona offline após a primeira visita */
 const PREFIXO = 'caderneta2-';
-const CACHE = PREFIXO + 'v2';
+const CACHE = PREFIXO + 'v3';
 const ARQUIVOS = [
   './', 'index.html', 'estilo.css', 'fonts.css', 'manifest.webmanifest',
-  'js/dados.js', 'js/arquivos.js', 'js/ui.js', 'js/telas.js', 'js/formularios.js', 'js/app.js',
+  'js/dados.js', 'js/arquivos.js', 'js/exportar.js', 'js/ui.js', 'js/telas.js', 'js/formularios.js', 'js/app.js',
   'fonts/source-serif-4-latin-400-normal.woff2', 'fonts/source-serif-4-latin-600-normal.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'
 ];
@@ -18,7 +18,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(req).then(r => {
+    // revalida no servidor, para não misturar arquivos de versões diferentes
+    fetch(req.url, { cache: 'no-cache' }).then(r => {
       if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(req, copia)); }
       return r;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match('index.html')))

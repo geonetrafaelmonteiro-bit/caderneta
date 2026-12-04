@@ -24,7 +24,7 @@ Envie o conteúdo desta pasta a uma hospedagem estática com HTTPS (Netlify, Clo
 - Objetivos: aportes, retiradas e valor mensal necessário.
 - Relatórios: por categoria, subcategoria, conta/cartão e tag; receitas x despesas; evolução do saldo.
 - Categorias e subcategorias, tags.
-- Importação CSV/OFX, exportação CSV, backup e restauração.
+- Importação CSV/OFX; exportação para Excel (.xlsx), PDF e CSV; backup e restauração.
 - Tema claro/escuro, ocultar valores, uso offline.
 
 ## O que não tem (exigiria um servidor)

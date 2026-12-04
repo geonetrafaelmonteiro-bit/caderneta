@@ -64,8 +64,16 @@ const ACOES = {
     perguntar('Excluir selecionados', `Excluir ${ids.length} lançamento(s)?`, [['sim', 'Excluir', 'perigo']], () => comDesfazer(`${ids.length} lançamento(s) excluído(s)`, () => { ids.forEach(id => D.excluir(db, id)); ui.selecao = null; }));
   },
   importar: () => formImportar(),
-  exportar: () => baixar(`monteiro-financas-${ui.mes}.csv`, A.exportarCSV(db, filtrados()), 'text/csv;charset=utf-8'),
-  'exportar-tudo': () => baixar('monteiro-financas-lancamentos.csv', A.exportarCSV(db, db.lancs), 'text/csv;charset=utf-8'),
+  exportar: () => {
+    // exatamente o que está na lista: filtros, busca e dia do calendário
+    const lista = filtrados().filter(l => !(ui.calendario && ui.dia) || l.data === ui.dia);
+    const periodo = ui.busca ? `Busca: ${ui.busca}` : ui.calendario && ui.dia ? dataBR(ui.dia) : nomeMes(ui.mes);
+    const filtrado = ui.fTipo || ui.fConta || ui.fCat || ui.fStatus || ui.fTag;
+    formExportar(lista, periodo + (filtrado ? ' (com filtros)' : ''), ui.busca ? 'busca' : ui.mes);
+  },
+  'exportar-mes': () => formExportar(D.lancsDoMes(db, ui.mes), nomeMes(ui.mes), ui.mes),
+  // sem as ocorrências fixas que ainda vão acontecer além do mês atual
+  'exportar-tudo': () => formExportar(db.lancs.filter(l => D.competencia(l) <= D.somaMes(D.mesDe(D.hoje()), 1) || !D.acha(db.series, l.serie)), 'Todos os lançamentos', 'completo'),
   backup: () => baixar(`monteiro-financas-backup-${D.hoje()}.json`, JSON.stringify(db), 'application/json'),
   restaurar: () => formRestaurar(),
   exemplo: () => {

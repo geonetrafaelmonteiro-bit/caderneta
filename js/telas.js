@@ -154,7 +154,7 @@ function telaLancamentos() {
 <select data-filtro="fStatus" aria-label="Situação">${opcoes([['', 'Pagos e pendentes'], ['pago', 'Pagos'], ['pendente', 'Pendentes']], ui.fStatus)}</select>
 ${tags.length ? `<select data-filtro="fTag" aria-label="Tag">${opcoes([['', 'Todas as tags'], ...tags.map(t => [t, '#' + t])], ui.fTag)}</select>` : ''}
 </div>
-<div class="acoes" style="margin-bottom:8px"><button class="bt mini" ${acao('calendario')} aria-pressed="${ui.calendario}">${ui.calendario ? 'Ver lista' : 'Ver calendário'}</button><button class="bt mini" ${acao('selecionar')}>${ui.selecao ? 'Cancelar seleção' : 'Selecionar vários'}</button><button class="bt mini" ${acao('importar')}>Importar CSV/OFX</button><button class="bt mini" ${acao('exportar')}>Exportar CSV</button></div>
+<div class="acoes" style="margin-bottom:8px"><button class="bt mini" ${acao('calendario')} aria-pressed="${ui.calendario}">${ui.calendario ? 'Ver lista' : 'Ver calendário'}</button><button class="bt mini" ${acao('selecionar')}>${ui.selecao ? 'Cancelar seleção' : 'Selecionar vários'}</button><button class="bt mini" ${acao('importar')}>Importar CSV/OFX</button><button class="bt mini" ${acao('exportar')}>Exportar</button></div>
 <div id="lista">${listaLancamentos()}</div>
 </section>`;
 }
@@ -252,7 +252,7 @@ function telaRelatorios() {
   const lo = Math.min(0, ...pts), hi = Math.max(1, ...pts);
   const xy = pts.map((v, i) => [i * 100 + 50, 130 - (v - lo) / (hi - lo || 1) * 110]);
 
-  return `${topo('Relatórios', seletorMes() + olho())}
+  return `${topo('Relatórios', seletorMes() + olho() + `<button class="bt" ${acao('exportar-mes')}>Exportar</button>`)}
 <div class="numeros">${numero('Receitas', din(r.receitas), 'rec')}${numero('Despesas', din(r.despesas), 'des')}${numero('Resultado', din(r.sobra), r.sobra < 0 ? 'des' : 'rec')}${numero('Economia', r.receitas ? Math.round(r.sobra / r.receitas * 100) + '%' : '—')}</div>
 <div class="grade duas"><div class="coluna">
 <section class="bloco">
@@ -285,7 +285,7 @@ function telaAjustes() {
 ${bloco('Aparência', `<label class="campo"><span>Tema</span><select data-ajuste="tema">${opcoes([['auto', 'Seguir o aparelho'], ['claro', 'Claro'], ['escuro', 'Escuro']], db.ajustes.tema)}</select></label>
 <label class="marca-op"><input type="checkbox" data-ajuste="ocultar" ${db.ajustes.ocultar ? 'checked' : ''}> Ocultar valores</label>`)}
 ${bloco('Lembretes', `<label class="marca-op"><input type="checkbox" data-ajuste="avisar" ${db.ajustes.avisar ? 'checked' : ''}> Avisar sobre contas vencendo</label><p class="pequeno sua">O aviso aparece quando você abre o app (uma vez por dia). Sem servidor, não há notificação com o app fechado.</p>`)}
-${bloco('Seus dados', `<p class="pequeno sua">Tudo fica somente neste navegador. Faça backups com frequência: limpar os dados do navegador apaga os registros.</p><div class="acoes"><button class="bt forte" ${acao('backup')}>Baixar backup</button><button class="bt" ${acao('restaurar')}>Restaurar backup</button><button class="bt" ${acao('importar')}>Importar CSV/OFX</button><button class="bt" ${acao('exportar-tudo')}>Exportar tudo (CSV)</button></div>`)}
+${bloco('Seus dados', `<p class="pequeno sua">Tudo fica somente neste navegador. Faça backups com frequência: limpar os dados do navegador apaga os registros.</p><div class="acoes"><button class="bt forte" ${acao('backup')}>Baixar backup</button><button class="bt" ${acao('restaurar')}>Restaurar backup</button><button class="bt" ${acao('importar')}>Importar CSV/OFX</button><button class="bt" ${acao('exportar-tudo')}>Exportar tudo</button></div>`)}
 ${bloco('Recomeçar', `<div class="acoes"><button class="bt" ${acao('exemplo')}>Carregar dados de exemplo</button><button class="bt perigo" ${acao('apagar')}>Apagar tudo</button></div>`)}
 </div>`;
 }
